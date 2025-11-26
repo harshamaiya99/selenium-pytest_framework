@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Selenium Automation Practice</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; background-color: #f4f4f4; }
+        .container { background: white; padding: 20px; border-radius: 8px; max-width: 800px; margin: auto; }
+        .section { margin-bottom: 20px; border-bottom: 1px solid #ccc; padding-bottom: 20px; }
+        button { padding: 10px; cursor: pointer; }
+        #delayed-text { display: none; color: green; font-weight: bold; margin-top: 10px;}
+        iframe { width: 100%; height: 100px; border: 1px solid #ccc; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Selenium Practice Playground</h1>
+
+    <div class="section">
+        <h3>1. Forms & Locators</h3>
+        <label for="fname">First Name (ID):</label>
+        <input type="text" id="fname" name="first_name"><br><br>
+
+        <label for="email">Email (CSS):</label>
+        <input type="text" class="email-input" placeholder="Enter email"><br><br>
+
+        <button id="submit-btn" onclick="document.getElementById('msg').innerText = 'Form Submitted!'">Submit Form</button>
+        <p id="msg"></p>
+    </div>
+
+    <div class="section">
+        <h3>2. Dropdowns & Checkboxes</h3>
+        <label>Choose a Car:</label>
+        <select id="car-select">
+            <option value="volvo">Volvo</option>
+            <option value="saab">Saab</option>
+            <option value="mercedes">Mercedes</option>
+            <option value="audi">Audi</option>
+        </select>
+        <br><br>
+        <input type="checkbox" id="terms" name="terms">
+        <label for="terms">I accept terms</label>
+    </div>
+
+    <div class="section">
+        <h3>3. Explicit Waits</h3>
+        <p>Click the button and wait 3 seconds for text to appear.</p>
+        <button onclick="setTimeout(() => { document.getElementById('delayed-text').style.display = 'block'; }, 3000)">
+            Trigger Delay
+        </button>
+        <div id="delayed-text">HELLO WORLD (I appeared after 3s)</div>
+    </div>
+
+    <div class="section">
+        <h3>4. Pop-up Alerts</h3>
+        <button id="alert-btn" onclick="alert('This is a Selenium Alert!');">Open Alert</button>
+    </div>
+
+    <div class="section">
+        <h3>5. iFrames</h3>
+        <iframe id="iframe-example" srcdoc="<body style='background-color:#e0e0e0;'><h4>I am inside an iframe</h4><button id='inner-btn'>Inner Button</button></body>"></iframe>
+    </div>
+
+    <div class="section">
+        <h3>6. Windows</h3>
+        <a href="https://www.google.com" target="_blank" id="new-tab-link">Open Google in New Tab</a>
+    </div>
+</div>
+
+</body>
+</html>
