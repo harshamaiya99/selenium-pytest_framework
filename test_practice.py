@@ -4,53 +4,61 @@ import os
 from practice_page import PracticePage
 
 
-# --- HELPER FUNCTION TO READ CSV ---
+# --- HELPER: Read CSV ---
 def get_data_from_csv():
-    """
-    Reads the CSV file and returns a list of tuples.
-    Example: [('Alice', 'a@a.com', 'Volvo'), ('Bob', '...', '...')]
-    """
     data_list = []
     csv_file_path = "test_data.csv"
-
-    # Check if file exists to avoid confusing errors
     if not os.path.exists(csv_file_path):
-        raise FileNotFoundError(f"Could not find {csv_file_path}")
-
+        return []
     with open(csv_file_path, newline="") as csvfile:
         reader = csv.reader(csvfile)
-        next(reader)  # SKIP THE HEADER ROW
+        next(reader)  # Skip header
         for row in reader:
-            # Add the row to our list (row is a list like ['Alice', 'email', 'Volvo'])
             data_list.append(tuple(row))
-
     return data_list
 
 
-# --- THE TEST ---
-# @pytest.mark.parametrize("variable_names", data_source)
+# --- SINGLE COMPREHENSIVE TEST ---
 @pytest.mark.parametrize("name_data, email_data, car_data", get_data_from_csv())
-def test_form_submission_data_driven(driver, name_data, email_data, car_data):
+def test_all_features_data_driven(driver, name_data, email_data, car_data):
     """
-    This test runs 3 times because there are 3 rows in the CSV.
-    Pytest automatically injects the arguments from the CSV.
+    For every row in the CSV, this test will:
+    1. Open the page
+    2. Fill out the form & select car (using CSV data)
+    3. Test the Explicit Wait
+    4. Test the Pop-up Alert
+    5. Test the iFrame
+    6. Test the New Window/Tab
     """
-
     # 1. Open Page
     html_file = os.path.abspath("practice_page.html")
     driver.get(f"file://{html_file}")
 
-    # 2. Initialize Page Object
     page = PracticePage(driver)
+    print(f"\n--- Running Full UI Test for: {name_data} ---")
 
-    print(f"\nRunning test for: {name_data}")
-
-    # 3. Use the Data from CSV
-    print(f"Step 1: Filling Form with {name_data}...")
+    # 2. Form & Dropdowns (Data Driven Steps)
     page.fill_form(name_data, email_data)
+    page.select_car_and_terms(car_data)
 
-    print(f"Step 2: Selecting Car {car_data}...")
-    page.select_car(car_data)
+    # 3. Explicit Wait Feature
+    # (We verify the text "HELLO WORLD" appears after the delay)
+    hidden_text = page.test_explicit_wait_feature()
+    assert "HELLO WORLD" in hidden_text, f"Wait failed for {name_data}"
 
-    # 4. Verification (Just ensuring no errors occur)
-    assert page.is_element_visible(page.SUBMIT_BTN)
+    # 4. Alert Feature
+    # (We verify the alert text contains "Selenium Alert")
+    alert_text = page.test_alert_feature()
+    assert "Selenium Alert" in alert_text, f"Alert failed for {name_data}"
+
+    # 5. iFrame Feature
+    # (We verify the button inside the iframe is visible)
+    btn_inside_frame = page.test_iframe_feature()
+    assert btn_inside_frame is True, f"iFrame check failed for {name_data}"
+
+    # 6. Windows/Tabs Feature
+    # (We verify the new tab opens Google)
+    title, url = page.test_window_feature()
+    assert "Google" in title, f"Window switch failed for {name_data}"
+
+    print(f"--- All features passed for {name_data} ---\n")

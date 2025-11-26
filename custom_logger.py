@@ -1,36 +1,40 @@
 import logging
 import os
+import sys
 
 
 class LogGen:
     @staticmethod
     def loggen():
-        # 1. Create a Logger
         logger = logging.getLogger("SeleniumTest")
 
-        # 2. Ensure we add a FileHandler for automation.log if not present on this logger
-        # Use logger.handlers instead of hasHandlers() to avoid skipping when root/ancestor
-        # handlers exist (pytest config often adds handlers to the root logger).
-        file_handler_exists = any(isinstance(h, logging.FileHandler) for h in logger.handlers)
-
-        if not file_handler_exists:
+        # FIX: Check logger.handlers directly instead of hasHandlers()
+        # hasHandlers() returns True if the ROOT logger has handlers (which pytest does),
+        # causing this setup to be skipped incorrectly.
+        if not logger.handlers:
             logger.setLevel(logging.INFO)
 
-            # 3. Create a File Handler (Writes to automation.log in cwd)
+            # 1. File Handler (Writes to automation.log)
             log_path = os.path.join(os.getcwd(), "automation.log")
-            file_handler = logging.FileHandler(log_path, mode="w")  # 'w' overwrites old logs. Use 'a' to append.
+            # Mode 'w' clears the log file on every run. Change to 'a' to append.
+            file_handler = logging.FileHandler(log_path, mode="w")
 
-            # 4. Create a Formatter (Time - Level - Message)
+            # 2. Stream Handler (Writes to Console -> Captured by Pytest Report)
+            stream_handler = logging.StreamHandler(sys.stdout)
+
+            # 3. Formatter
             formatter = logging.Formatter(
                 "%(asctime)s: %(levelname)s: %(message)s",
                 datefmt="%m/%d/%Y %I:%M:%S %p",
             )
-
-            # 5. Connect everything
             file_handler.setFormatter(formatter)
-            logger.addHandler(file_handler)
+            stream_handler.setFormatter(formatter)
 
-            # Prevent messages from being propagated to ancestor (root) handlers (avoid duplicates)
+            # 4. Add Handlers
+            logger.addHandler(file_handler)
+            logger.addHandler(stream_handler)
+
+            # Prevent propagation to root logger to avoid double printing in console
             logger.propagate = False
 
         return logger
