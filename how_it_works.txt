@@ -1,0 +1,106 @@
+step-by-step breakdown of how the entire system works.
+
+1. The Architecture (High Level)
+Instead of writing one giant script with hardcoded values, the project is split into layers:
+
+Data Layer: (test_data.csv) Holds the input data (names, emails, cars).
+
+Page Layer: (practice_page.py) Knows about the HTML elements and how to interact with them.
+
+Test Layer: (test_practice.py) Only cares about logic (e.g., "Login with Alice"), not implementation (e.g., "Find element by ID 'user'").
+
+Utility Layer: (base_page.py, custom_logger.py) Handles the boring low-level stuff like waiting for elements and writing logs.
+
+Configuration: (conftest.py) Handles browser setup, teardown, and HTML reporting.
+
+2. Component Details
+A. The Foundation: base_page.py & custom_logger.py
+custom_logger.py: This is your centralized logging system. It ensures that every action (clicking, typing) is recorded in two places:
+
+Console: So pytest-html can capture it for the final report.
+
+automation.log: A permanent file record of the run.
+
+base_page.py: This is the parent class for all pages. It wraps Selenium commands with Explicit Waits.
+
+Instead of driver.find_element(...), it uses self.wait.until(...). This makes the tests flaky-proof by waiting for elements to be visible before interacting.
+
+It automatically logs every action. For example, do_click doesn't just click; it waits, clicks, and logs "Clicked element...".
+
+B. The Page Object: practice_page.py
+This file represents the practice_page.html.
+
+Locators: It defines where things are (e.g., FNAME_INPUT = (By.ID, "fname")).
+
+Actions: It defines what you can do (e.g., fill_form, select_car).
+
+Crucially, it inherits from BasePage, so it gets all the smart waiting and logging features for free.
+
+C. The Test Runner: conftest.py
+@pytest.fixture: This acts as the setup and teardown manager.
+
+Before test: Launches Edge, maximizes the window.
+
+After test: Quits the browser.
+
+pytest_runtest_makereport: This is a "hook." It watches every test step. If a test fails, it automatically takes a screenshot from the browser and embeds it directly into the HTML report.
+
+D. The Logic: test_practice.py
+This is where the actual testing happens.
+
+Data-Driven: It reads test_data.csv and feeds the rows (Alice, Bob, etc.) into the test function one by one.
+
+It is clean and readable. You see page.fill_form(...) rather than messy driver commands.
+
+3. Step-by-Step Execution Flow
+When you run the command: pytest -v --html=report.html --self-contained-html
+
+Here is exactly what happens in the background:
+
+Step 1: Collection Pytest looks for files starting with test_. It finds test_practice.py. It sees the @pytest.mark.parametrize decorator, reads your CSV, and realizes it needs to run the test function 3 times (once for Alice, Bob, and Charlie).
+
+Step 2: Setup (Fixture)
+
+Pytest calls the driver fixture in conftest.py.
+
+A new Edge browser window launches.
+
+The driver object is passed to the test function.
+
+Step 3: Test Execution (Iteration 1 - Alice) The function test_all_features_data_driven starts running with Alice's data.
+
+Initialization: PracticePage(driver) is created. The logger is initialized.
+
+Form Fill: The test calls page.fill_form("Alice", ...).
+
+The code jumps to practice_page.py.
+
+It calls self.do_send_keys.
+
+The code jumps to base_page.py.
+
+It waits for the input box to appear -> Clears it -> Types "Alice" -> Logs "Typed 'Alice' into...".
+
+Complex Features:
+
+Wait: It clicks the delay button, waits for the "HELLO WORLD" text (handled by base_page.py), and verifies it.
+
+Alert: It clicks the alert button, switches context to the alert popup, reads the text, accepts it, and returns context to the page.
+
+iFrame: It switches focus into the iframe, checks for the button, and switches back to the main page (default content).
+
+New Tab: It clicks the link, gets the list of open tabs, switches to the second one (Google), verifies the title, closes that tab, and switches back to the first tab.
+
+Step 4: Reporting & Teardown
+
+If any assertion fails (e.g., the title wasn't "Google"), the hook in conftest.py triggers, takes a screenshot, and attaches it to the report.
+
+The driver fixture enters the yield phase: driver.quit() is called, closing the browser.
+
+Pytest moves to the next row in the CSV (Bob) and repeats Step 2.
+
+Step 5: Final Output
+
+automation.log: Contains a chronological text history of every click, type, and switch.
+
+report.html: An interactive HTML file showing Pass/Fail status for Alice, Bob, and Charlie. It includes the logs for each specific run and screenshots if anything failed.
